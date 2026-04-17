@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Химический друглик | Найди пару: символ ↔ название</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a472a 0%, #0e2a1a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Roboto', 'Poppins', system-ui, -apple-system, 'Montserrat', sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* Главная игровая карточка */
+        .game-container {
+            max-width: 850px;
+            width: 100%;
+            background: rgba(255,248,225,0.9);
+            border-radius: 68px;
+            padding: 20px 24px 32px;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,200,0.6);
+            backdrop-filter: blur(1px);
+            transition: all 0.2s;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.1rem;
+            margin: 0 0 8px 0;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #2b5e2f, #f5c542);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 2px 2px 6px rgba(0,0,0,0.1);
+            font-weight: 800;
+        }
+
+        .sub {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #2c3e2b;
+            background: #ebddb0;
+            display: inline-block;
+            width: auto;
+            margin: 0 auto 18px;
+            padding: 6px 20px;
+            border-radius: 60px;
+            font-weight: 500;
+            box-shadow: inset 0 0 2px #ab8e54, 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* Статистика */
+        .stats-panel {
+            display: flex;
+            justify-content: space-between;
+            background: #2c2e2a;
+            padding: 12px 20px;
+            border-radius: 60px;
+            margin-bottom: 28px;
+            color: #f9eec1;
+            font-weight: bold;
+            box-shadow: inset 0 1px 3px #4a5e3f, 0 6px 12px rgba(0,0,0,0.2);
+        }
+
+        .stat {
+            background: #1f2a1b;
+            padding: 5px 20px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            display: flex;
+            gap: 10px;
+            align-items: baseline;
+        }
+
+        .stat span:first-child {
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            color: #d4c27a;
+        }
+
+        .stat span:last-child {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #ffea9e;
+            line-height: 1;
+        }
+
+        /* Сетка карточек */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            justify-items: center;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        /* Стиль карточки */
+        .card {
+            background: linear-gradient(145deg, #fff8e7, #fff0d4);
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 150px;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 12px 18px -6px rgba(0,0,0,0.4);
+            font-weight: bold;
+            text-align: center;
+            transform: scale(1);
+            border: 2px solid #ffdfa5;
+            position: relative;
+        }
+
+        /* состояние перевёрнутой / совпавшей */
+        .card.flipped, .card.matched {
+            background: linear-gradient(145deg, #c7e9b0, #a9d18e);
+            border: 3px solid #f3b33d;
+            box-shadow: 0 6px 10px rgba(0,0,0,0.2);
+            cursor: default;
+        }
+
+        .card.matched {
+            background: linear-gradient(145deg, #8fcb6b, #6aa84f);
+            border: 3px solid #ffd966;
+            cursor: default;
+            filter: drop-shadow(0 0 5px gold);
+        }
+
+        /* внутренний текст */
+        .card-content {
+            font-size: 1.8rem;
+            font-weight: 700;
+            transition: 0.1s;
+            color: #2d3e2b;
+            text-shadow: 0 1px 0 white;
+            word-break: break-word;
+            padding: 10px;
+        }
+
+        /* мелкие символы для длинных названий */
+        .card-content.small-text {
+            font-size: 1.2rem;
+        }
+
+        /* Скрытая карточка (рубашка) */
+        .card:not(.flipped):not(.matched) .card-content {
+            display: none;
+        }
+
+        .card:not(.flipped):not(.matched)::before {
+            content: "⚛️";
+            font-size: 2.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            color: #5f4c2b;
+            font-weight: normal;
+            opacity: 0.9;
+            text-shadow: none;
+        }
+
+        /* кнопка */
+        .btn-reset {
+            background: #ffcd7e;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 40px;
+            display: block;
+            margin: 0 auto 5px;
+            cursor: pointer;
+            transition: 0.15s linear;
+            color: #2a471f;
+            box-shadow: 0 5px 0 #b46f2a;
+            font-family: inherit;
+        }
+
+        .btn-reset:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #b46f2a;
+        }
+
+        .message-area {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            background: #efdbc1;
+            display: inline-block;
+            width: auto;
+            padding: 8px 20px;
+            border-radius: 40px;
+            color: #2e5e2a;
+            transition: 0.2s;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 0.75rem;
+            margin-top: 18px;
+            color: #4c6742;
+        }
+
+        @media (max-width: 550px) {
+            .game-container {
+                padding: 16px;
+            }
+            .cards-grid {
+                gap: 12px;
+            }
+            .card-content {
+                font-size: 1.2rem;
+            }
+            .card-content.small-text {
+                font-size: 0.9rem;
+            }
+            .stat span:last-child {
+                font-size: 1.4rem;
+            }
+            .stat {
+                padding: 3px 12px;
+            }
+        }
+
+        @media (max-width: 450px) {
+            .cards-grid {
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>🧪 ХИМИЧЕСКИЙ ДРУГЛИК 🧬</h1>
+    <div style="text-align: center;">
+        <div class="sub">🔬 Соедини символ с названием элемента</div>
+    </div>
+
+    <div class="stats-panel">
+        <div class="stat"><span>ПАР НАЙДЕНО</span> <span id="pairsMatched">0</span></div>
+        <div class="stat"><span>ХОДЫ</span> <span id="movesCount">0</span></div>
+    </div>
+
+    <div class="cards-grid" id="cardsGrid"></div>
+
+    <button class="btn-reset" id="resetGameBtn">🔄 Новая игра</button>
+    <div style="display: flex; justify-content: center;">
+        <div id="messageBox" class="message-area">✨ Найди все 8 пар элементов ✨</div>
+    </div>
+    <div class="footer">Игра памяти — кликай на карточки, находи соответствие символ ↔ название</div>
+</div>
+
+<script>
+    // ---------- ХИМИЧЕСКИЕ ЭЛЕМЕНТЫ (8 пар) ----------
+    const ELEMENTS = [
+        { id: 0, symbol: "H", name: "Водород" },
+        { id: 1, symbol: "He", name: "Гелий" },
+        { id: 2, symbol: "Li", name: "Литий" },
+        { id: 3, symbol: "Be", name: "Бериллий" },
+        { id: 4, symbol: "B", name: "Бор" },
+        { id: 5, symbol: "C", name: "Углерод" },
+        { id: 6, symbol: "N", name: "Азот" },
+        { id: 7, symbol: "O", name: "Кислород" }
+    ];
+
+    let gameCards = [];        
+    let lockBoard = false;     
+    let firstCard = null;
+    let secondCard = null;
+    let moves = 0;
+    let matchedPairs = 0;
+    const totalPairs = ELEMENTS.length;   // 8 пар
+
+    const gridContainer = document.getElementById('cardsGrid');
+    const pairsSpan = document.getElementById('pairsMatched');
+    const movesSpan = document.getElementById('movesCount');
+    const resetBtn = document.getElementById('resetGameBtn');
+    const messageBox = document.getElementById('messageBox');
+
+    // Перемешивание массива (Fisher-Yates)
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // Создание колоды карточек (8 пар = 16 карт)
+    function buildDeck() {
+        const deck = [];
+        for (let element of ELEMENTS) {
+            // Карточка-символ
+            deck.push({
+                uniqueId: Math.random() + Date.now() + Math.random() + element.id,  
+                elementId: element.id,
+                type: 'symbol',
+                value: element.symbol,
+                matched: false,
+                flipped: false,
+            });
+            // Карточка-название
+            deck.push({
+                uniqueId: Math.random() + Date.now() + Math.random() + element.id + 1000,
+                elementId: element.id,
+                type: 'name',
+                value: element.name,
+                matched: false,
+                flipped: false,
+            });
+        }
+        return shuffleArray(deck);
+    }
+
+    // Обновление счетчиков в интерфейсе
+    function updateStatsUI() {
+        pairsSpan.textContent = matchedPairs;
+        movesSpan.textContent = moves;
+    }
+
+    // Проверка победы
+    function checkWin() {
+        if (matchedPairs === totalPairs) {
+            messageBox.innerHTML = "🏆 ПОБЕДА! 🎉 Вы нашли все пары! 🧪 Нажмите «Новая игра», чтобы сыграть ещё.";
+            messageBox.style.background = "#f9e45b";
+            messageBox.style.color = "#1d4d1a";
+            messageBox.style.fontWeight = "bold";
+            lockBoard = true;   // блокируем дальнейшие клики после победы
+        } else {
+            messageBox.innerHTML = "🧴 Играем дальше! Ищи пары, химик!";
+            messageBox.style.background = "#efdbc1";
+            messageBox.style.color = "#2e5e2a";
+        }
+    }
+
+    // Проверка, совпадают ли две выбранные карточки (символ + название одного элемента)
+    function isMatching(cardA, cardB) {
+        if (cardA.elementId === cardB.elementId && cardA.type !== cardB.type) {
+            return true;
+        }
+        return false;
+    }
+
+    // Синхронизация отображения ОДНОЙ карточки (DOM по uniqueId)
+    function syncSingleCard(card) {
+        const cardDiv = document.querySelector(`.card[data-unique-id='${card.uniqueId}']`);
+        if (!cardDiv) return;
+        const contentDiv = cardDiv.querySelector('.card-content');
+        if (!contentDiv) return;
+
+        // Обновляем классы
+        if (card.matched) {
+            cardDiv.classList.add('matched');
+            cardDiv.classList.add('flipped');
+        } else if (card.flipped) {
+            cardDiv.classList.add('flipped');
+            cardDiv.classList.remove('matched');
+        } else {
+            cardDiv.classList.remove('flipped');
+            cardDiv.classList.remove('matched');
+        }
+
+        // Устанавливаем текст в зависимости от состояния flipped/matched
+        if (card.flipped || card.matched) {
+            contentDiv.textContent = card.value;
+            if (card.value.length > 6) {
+                contentDiv.classList.add('small-text');
+            } else {
+                contentDiv.classList.remove('small-text');
+            }
+        } else {
+            contentDiv.textContent = '';
+        }
+    }
+
+    // Отметить карточки как совпавшие (matched)
+    function markMatched(cardA, cardB) {
+        cardA.matched = true;
+        cardB.matched = true;
+        cardA.flipped = true;
+        cardB.flipped = true;
+        matchedPairs++;
+        updateStatsUI();
+        syncSingleCard(cardA);
+        syncSingleCard(cardB);
+        checkWin();
+    }
+
+    // Сброс временно выбранных карт (без изменения matched/flipped)
+    function clearSelected() {
+        firstCard = null;
+        secondCard = null;
+    }
+
+    // Закрыть неподходящие карточки (перевернуть рубашкой)
+    function unflipCards(cardA, cardB) {
+        if (!cardA.matched) cardA.flipped = false;
+        if (!cardB.matched) cardB.flipped = false;
+        syncSingleCard(cardA);
+        syncSingleCard(cardB);
+    }
+
+    // Обработка клика по карточке
+    function onCardClick(clickedCard) {
+        // Защита: если доска заблокирована, или карта уже совпала, или уже перевёрнута, или ждём сравнения
+        if (lockBoard) return;
+        if (clickedCard.matched) return;
+        if (clickedCard.flipped) return;
+        if (firstCard && secondCard) return;
+
+        // Если первая карта не выбрана
+        if (firstCard === null) {
+            clickedCard.flipped = true;
+            syncSingleCard(clickedCard);
+            firstCard = clickedCard;
+            return;
+        }
+
+        // Если вторая карта не выбрана, и это не та же самая карта
+        if (firstCard !== null && secondCard === null && firstCard !== clickedCard) {
+            clickedCard.flipped = true;
+            syncSingleCard(clickedCard);
+            secondCard = clickedCard;
+            // увеличиваем счётчик ходов
+            moves++;
+            updateStatsUI();
+
+            // Проверка на совпадение
+            if (isMatching(firstCard, secondCard)) {
+                // Ура, пара!
+                markMatched(firstCard, secondCard);
+                clearSelected();
+                // после совпадения если игра не закончена, доска активна
+                if (matchedPairs !== totalPairs) {
+                    // всё ок
+                }
+                // Если победа, checkWin установит lockBoard = true
+            } else {
+                // Не совпали — блокируем доску на время анимации и переворачиваем обратно
+                lockBoard = true;
+                setTimeout(() => {
+                    // Убедимся, что карты не стали matched за это время (не могли)
+                    if (!firstCard.matched) firstCard.flipped = false;
+                    if (!secondCard.matched) secondCard.flipped = false;
+                    syncSingleCard(firstCard);
+                    syncSingleCard(secondCard);
+                    clearSelected();
+                    lockBoard = false;
+                }, 650);
+            }
+            // Если это было совпадение, то firstCard и secondCard уже сброшены, и доска не заблокирована
+            if (isMatching(firstCard, secondCard)) {
+                if (matchedPairs === totalPairs) {
+                    lockBoard = true; // победа, блок
+                }
+            }
+        }
+    }
+
+    // Полная отрисовка всей сетки (при старте или сбросе)
+    function renderFullGrid() {
+        gridContainer.innerHTML = '';
+        for (let idx = 0; idx < gameCards.length; idx++) {
+            const card = gameCards[idx];
+            const cardDiv = document.createElement('div');
+            cardDiv.className = 'card';
+            if (card.matched) {
+                cardDiv.classList.add('matched', 'flipped');
+            } else if (card.flipped) {
+                cardDiv.classList.add('flipped');
+            }
+            cardDiv.setAttribute('data-unique-id', card.uniqueId);
+            cardDiv.setAttribute('data-index', idx);
+
+            const contentSpan = document.createElement('div');
+            contentSpan.className = 'card-content';
+            if (card.flipped || card.matched) {
+                contentSpan.textContent = card.value;
+                if (card.value.length > 6) contentSpan.classList.add('small-text');
+            } else {
+                contentSpan.textContent = '';
+            }
+            cardDiv.appendChild(contentSpan);
+            // Вешаем обработчик с замыканием на текущий объект карты
+            cardDiv.addEventListener('click', (e) => {
+                e.stopPropagation();
+                // Находим актуальный объект карточки по уникальному id (на случай обновления ссылок)
+                const targetCard = gameCards.find(c => c.uniqueId === card.uniqueId);
+                if (targetCard) onCardClick(targetCard);
+            });
+            gridContainer.appendChild(cardDiv);
+        }
+    }
+
+    // Инициализация / сброс игры
+    function initGame() {
+        // сброс глобальных переменных состояния
+        lockBoard = false;
+        firstCard = null;
+        secondCard = null;
+        moves = 0;
+        matchedPairs = 0;
+        
+        // Создаём новую колоду
+        gameCards = buildDeck();
+        
+        // Убеждаемся, что у всех карт корректные флаги (на всякий случай)
+        gameCards.forEach(card => {
+            card.flipped = false;
+            card.matched = false;
+        });
+        
+        updateStatsUI();
+        renderFullGrid();
+        messageBox.innerHTML = "✨ Новая игра! Соединяй символы и названия ✨";
+        messageBox.style.background = "#efdbc1";
+        messageBox.style.color = "#2e5e2a";
+        messageBox.style.fontWeight = "bold";
+    }
+
+    // Навешиваем событие на кнопку сброса
+    resetBtn.addEventListener('click', () => {
+        initGame();
+    });
+
+    // Запуск игры
+    initGame();
+</script>
+</body>
+</html>
